@@ -1,49 +1,70 @@
 
 import { useState } from "react";
 
-function ThreatReport() {
+function ThreatReport({ token }) {
   const [formData, setFormData] = useState({
     category: "",
     suspiciousContent: "",
-    description: "",
-    email: ""
+    description: ""
   });
 
   const [message, setMessage] = useState("");
+  const [loading, setLoading] = useState(false);
 
   function handleChange(event) {
     const { name, value } = event.target;
 
-    setFormData({
-      ...formData,
+    setFormData((previous) => ({
+      ...previous,
       [name]: value
-    });
+    }));
 
     setMessage("");
   }
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault();
 
-    if (
-      !formData.category ||
-      !formData.suspiciousContent.trim() ||
-      !formData.description.trim()
-    ) {
-      setMessage("Please fill all required fields.");
+    if (!token) {
+      setMessage("Please login before submitting a report.");
       return;
     }
 
-    console.log("Threat Report:", formData);
+    setLoading(true);
+    setMessage("");
 
-    setMessage("Your threat report has been submitted successfully!");
+    try {
+      const response = await fetch(
+        "http://localhost:5000/api/threats",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`
+          },
+          body: JSON.stringify(formData)
+        }
+      );
 
-    setFormData({
-      category: "",
-      suspiciousContent: "",
-      description: "",
-      email: ""
-    });
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || "Report submission failed.");
+      }
+
+      setMessage("Your threat report has been saved successfully!");
+
+      setFormData({
+        category: "",
+        suspiciousContent: "",
+        description: ""
+      });
+
+    } catch (error) {
+      setMessage(error.message || "Something went wrong.");
+    } finally {
+      setLoading(false);
+    }
   }
 
   return (
@@ -96,21 +117,13 @@ function ThreatReport() {
           required
         />
 
-        <label>Email (Optional)</label>
-
-        <input
-          type="email"
-          name="email"
-          placeholder="Enter your email"
-          value={formData.email}
-          onChange={handleChange}
-        />
-
-        <button type="submit">
-          Submit Report
+        <button type="submit" disabled={loading}>
+          {loading ? "Submitting..." : "Submit Report"}
         </button>
 
-        {message && <p className="report-message">{message}</p>}
+        {message && (
+          <p className="report-message">{message}</p>
+        )}
 
       </form>
 
