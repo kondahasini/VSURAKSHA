@@ -123,3 +123,78 @@ body {
   color: #aab5c5;
   line-height: 1.6;
 }
+
+.report-section {
+  max-width: 650px;
+  width: 90%;
+  margin: 50px auto;
+  padding: 35px;
+  background: #152238;
+  border: 1px solid #263b56;
+  border-radius: 12px;
+}
+
+.report-section h2 {
+  color: #38bdf8;
+  margin-bottom: 12px;
+}
+
+.report-section > p {
+  color: #aab5c5;
+  margin-bottom: 25px;
+}
+
+.report-section form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  text-align: left;
+}
+
+.report-section label {
+  color: white;
+  margin-top: 10px;
+}
+
+.report-section input,
+.report-section textarea,
+.report-section select {
+  width: 100%;
+  padding: 12px;
+  background: #080d18;
+  color: white;
+  border: 1px solid #34445c;
+  border-radius: 6px;
+  font: inherit;
+}
+
+.report-section textarea {
+  min-height: 100px;
+  resize: vertical;
+}
+
+.report-section button {
+  padding: 13px;
+  background: #0ea5e9;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  margin-top: 15px;
+}
+
+.report-section button:hover {
+  background: #0284c7;
+}
+
+.report-message {
+  color: #38bdf8;
+  margin-top: 12px;
+}
+
+.footer {
+  text-align: center;
+  padding: 25px;
+  color: #aab5c5;
+  border-top: 1px solid #263b56;
+}
