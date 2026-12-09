@@ -7,9 +7,11 @@ import EnterpriseWorkspace from "./EnterpriseWorkspace";
 import OrganizationRegistration from "./OrganizationRegistration";
 import AdminDashboard from "./AdminDashboard";
 import LearningModule from "./LearningModule";
+import GlobalThreatIntelligence from "./GlobalThreatIntelligence";
 
 import "./OrganizationRegistration.css";
 import "./AdminDashboard.css";
+
 const API_URL = "http://localhost:5000/api";
 
 // ==========================================
@@ -124,13 +126,17 @@ const features = [
     title: "Security Assessments",
     description: "Evaluate defensive capabilities and identify improvements.",
     tab: "assessments"
+  },
+  {
+    icon: "🌍",
+    title: "Global Threat Intelligence",
+    description: "Explore verified and anonymized cyber threats shared across organizations.",
+    tab: "global-intelligence"
   }
 ];
 
-
 // ==========================================
 // CYBER AWARENESS LEARNING CENTRE
-// Built into App.jsx so no extra component file is needed.
 // ==========================================
 
 const awarenessLessons = [
@@ -247,6 +253,10 @@ const awarenessLessons = [
     explanation: "A UPI PIN is used to authorize payments, not to receive money. Never share it."
   }
 ];
+
+// ==========================================
+// CYBER AWARENESS COMPONENT
+// ==========================================
 
 function CyberAwareness({ onBack }) {
   const [selectedLesson, setSelectedLesson] = useState(null);
@@ -470,12 +480,10 @@ function ModulePage({ module, onBack, token }) {
 
   if (!details) return null;
 
-  // Open the public Cyber Awareness learning centre.
   if (module === "awareness") {
     return <CyberAwareness onBack={onBack} />;
   }
 
-  // Open interactive simulations and assessments
   if (module === "simulations" || module === "assessments") {
     return (
       <LearningModule
@@ -491,10 +499,8 @@ function ModulePage({ module, onBack, token }) {
     );
   }
 
-  // Other modules retain their existing information pages
   return (
     <section className="community-section module-page">
-
       <div className="feature-icon">
         {details.icon}
       </div>
@@ -527,7 +533,6 @@ function ModulePage({ module, onBack, token }) {
       >
         ← Back to Dashboard
       </button>
-
     </section>
   );
 }
@@ -537,7 +542,6 @@ function ModulePage({ module, onBack, token }) {
 // ==========================================
 
 function App() {
-
   // AUTHENTICATION
 
   const [token, setToken] = useState(
@@ -758,7 +762,14 @@ function App() {
   function handleFeatureClick(tab) {
     setAccessMessage("");
 
-    // Public Cyber Awareness
+    // PUBLIC GLOBAL THREAT INTELLIGENCE
+
+    if (tab === "global-intelligence") {
+      setPage("public-intelligence");
+      return;
+    }
+
+    // PUBLIC CYBER AWARENESS
 
     if (tab === "awareness" && (!token || !user)) {
       setActiveTab("awareness");
@@ -766,7 +777,7 @@ function App() {
       return;
     }
 
-    // Login required for other modules
+    // LOGIN REQUIRED FOR OTHER MODULES
 
     if (!token || !user) {
       openAuth("login");
@@ -1286,6 +1297,57 @@ function App() {
               token={token}
               onBack={goToHome}
             />
+          </div>
+        </div>
+      )}
+
+      {/* PUBLIC GLOBAL THREAT INTELLIGENCE */}
+
+      {page === "public-intelligence" && (
+        <div className="dashboard-page">
+          <nav className="navbar">
+            <a
+              href="#home"
+              className="brand"
+              onClick={(event) => {
+                event.preventDefault();
+                goToHome();
+              }}
+            >
+              🛡️ VSURAKSHA
+            </a>
+
+            <div className="nav-links">
+              {!token && (
+                <button
+                  className="login-btn"
+                  onClick={() => openAuth("login")}
+                >
+                  Login
+                </button>
+              )}
+
+              {token && (
+                <button
+                  className="login-btn"
+                  onClick={openDashboard}
+                >
+                  Dashboard
+                </button>
+              )}
+            </div>
+          </nav>
+
+          <div className="dashboard-content">
+            <GlobalThreatIntelligence />
+
+            <button
+              type="button"
+              className="secondary-btn"
+              onClick={goToHome}
+            >
+              ← Back to Homepage
+            </button>
           </div>
         </div>
       )}
