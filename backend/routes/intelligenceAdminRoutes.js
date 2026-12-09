@@ -9,12 +9,12 @@ const adminMiddleware = require("../middleware/adminMiddleware");
 const router = express.Router();
 
 // ==========================================
-// 1. VIEW ACTIVE ORGANIZATION THREAT REPORTS
+// 1. VIEW ALL ACTIVE THREAT REPORTS
+// NORMAL USERS + ORGANIZATIONS
 // ==========================================
 router.get("/reports", adminMiddleware, async (req, res) => {
   try {
     const reports = await ThreatReport.find({
-      organizationId: { $ne: null },
       status: { $in: ["Pending", "Under Review"] }
     })
       .populate("user", "name email")
@@ -28,10 +28,9 @@ router.get("/reports", adminMiddleware, async (req, res) => {
     });
   } catch (error) {
     console.error("Admin report review error:", error);
-
     return res.status(500).json({
       success: false,
-      message: "Unable to fetch organization reports."
+      message: "Unable to fetch threat reports."
     });
   }
 });
@@ -64,7 +63,6 @@ router.get("/pending", adminMiddleware, async (req, res) => {
     });
   } catch (error) {
     console.error("Pending intelligence error:", error);
-
     return res.status(500).json({
       success: false,
       message: "Unable to fetch pending threat intelligence."
@@ -108,10 +106,10 @@ router.post("/prepare/:reportId", adminMiddleware, async (req, res) => {
 
     const report = await ThreatReport.findById(reportId);
 
-    if (!report || !report.organizationId) {
+    if (!report) {
       return res.status(404).json({
         success: false,
-        message: "Organization threat report not found."
+        message: "Threat report not found."
       });
     }
 
@@ -157,7 +155,6 @@ router.post("/prepare/:reportId", adminMiddleware, async (req, res) => {
     }
 
     console.error("Prepare intelligence error:", error);
-
     return res.status(500).json({
       success: false,
       message: "Unable to prepare threat intelligence."
@@ -195,7 +192,6 @@ router.patch("/:id/approve", adminMiddleware, async (req, res) => {
       });
     }
 
-    // FIND ORIGINAL REPORT BEFORE UPDATING ANYTHING
     const report = await ThreatReport.findById(
       intelligence.sourceReport
     );
@@ -207,16 +203,13 @@ router.patch("/:id/approve", adminMiddleware, async (req, res) => {
       });
     }
 
-    // UPDATE INTELLIGENCE
     intelligence.verificationStatus = "Approved";
     intelligence.published = true;
     intelligence.approvedBy = req.user.id;
     intelligence.approvedAt = new Date();
 
-    // UPDATE ORIGINAL REPORT
     report.status = "Resolved";
 
-    // SAVE BOTH DOCUMENTS
     await Promise.all([
       intelligence.save(),
       report.save()
@@ -224,14 +217,12 @@ router.patch("/:id/approve", adminMiddleware, async (req, res) => {
 
     return res.status(200).json({
       success: true,
-      message: "Threat intelligence approved and published. Original report marked as Resolved.",
+      message: "Threat intelligence approved and published.",
       intelligence,
       report
     });
-
   } catch (error) {
     console.error("Approve intelligence error:", error);
-
     return res.status(500).json({
       success: false,
       message: "Unable to approve threat intelligence."
@@ -281,10 +272,8 @@ router.patch("/:id/reject", adminMiddleware, async (req, res) => {
       message: "Threat intelligence rejected.",
       intelligence
     });
-
   } catch (error) {
     console.error("Reject intelligence error:", error);
-
     return res.status(500).json({
       success: false,
       message: "Unable to reject threat intelligence."
@@ -293,7 +282,7 @@ router.patch("/:id/reject", adminMiddleware, async (req, res) => {
 });
 
 // ==========================================
-// 6. ACCEPT ORGANIZATION THREAT REPORT
+// 6. ACCEPT ANY USER THREAT REPORT
 // ==========================================
 router.patch("/reports/:id/accept", adminMiddleware, async (req, res) => {
   try {
@@ -306,15 +295,12 @@ router.patch("/reports/:id/accept", adminMiddleware, async (req, res) => {
       });
     }
 
-    const report = await ThreatReport.findOne({
-      _id: id,
-      organizationId: { $ne: null }
-    });
+    const report = await ThreatReport.findById(id);
 
     if (!report) {
       return res.status(404).json({
         success: false,
-        message: "Organization threat report not found."
+        message: "Threat report not found."
       });
     }
 
@@ -333,10 +319,8 @@ router.patch("/reports/:id/accept", adminMiddleware, async (req, res) => {
       message: "Threat report accepted successfully.",
       report
     });
-
   } catch (error) {
     console.error("Accept report error:", error);
-
     return res.status(500).json({
       success: false,
       message: "Unable to accept threat report."
@@ -345,7 +329,7 @@ router.patch("/reports/:id/accept", adminMiddleware, async (req, res) => {
 });
 
 // ==========================================
-// 7. REJECT ORGANIZATION THREAT REPORT
+// 7. REJECT ANY USER THREAT REPORT
 // ==========================================
 router.patch("/reports/:id/reject", adminMiddleware, async (req, res) => {
   try {
@@ -358,15 +342,12 @@ router.patch("/reports/:id/reject", adminMiddleware, async (req, res) => {
       });
     }
 
-    const report = await ThreatReport.findOne({
-      _id: id,
-      organizationId: { $ne: null }
-    });
+    const report = await ThreatReport.findById(id);
 
     if (!report) {
       return res.status(404).json({
         success: false,
-        message: "Organization threat report not found."
+        message: "Threat report not found."
       });
     }
 
@@ -385,10 +366,8 @@ router.patch("/reports/:id/reject", adminMiddleware, async (req, res) => {
       message: "Threat report rejected successfully.",
       report
     });
-
   } catch (error) {
     console.error("Reject report error:", error);
-
     return res.status(500).json({
       success: false,
       message: "Unable to reject threat report."
