@@ -8,24 +8,26 @@ const adminMiddleware = require("../middleware/adminMiddleware");
 
 const router = express.Router();
 
-// VIEW ORGANIZATION THREAT REPORTS FOR ADMIN REVIEW
+// ==========================================
+// 1. VIEW ACTIVE ORGANIZATION THREAT REPORTS
+// ==========================================
 router.get("/reports", adminMiddleware, async (req, res) => {
   try {
     const reports = await ThreatReport.find({
-      organizationId: { $ne: null }
+      organizationId: { $ne: null },
+      status: { $in: ["Pending", "Under Review"] }
     })
       .populate("user", "name email")
       .populate("organizationId", "organizationName officialEmail")
       .sort({ createdAt: -1 });
 
-    return res.json({
+    return res.status(200).json({
       success: true,
       count: reports.length,
       reports
     });
-
   } catch (error) {
-    console.error("Admin report review error:", error.message);
+    console.error("Admin report review error:", error);
 
     return res.status(500).json({
       success: false,
@@ -34,7 +36,45 @@ router.get("/reports", adminMiddleware, async (req, res) => {
   }
 });
 
-// CREATE SANITIZED THREAT INTELLIGENCE
+// ==========================================
+// 2. VIEW PENDING THREAT INTELLIGENCE
+// ==========================================
+router.get("/pending", adminMiddleware, async (req, res) => {
+  try {
+    const intelligence = await ThreatIntelligence.find({
+      verificationStatus: "Pending",
+      published: false
+    })
+      .populate({
+        path: "sourceReport",
+        populate: [
+          { path: "user", select: "name email" },
+          {
+            path: "organizationId",
+            select: "organizationName officialEmail"
+          }
+        ]
+      })
+      .sort({ createdAt: -1 });
+
+    return res.status(200).json({
+      success: true,
+      count: intelligence.length,
+      intelligence
+    });
+  } catch (error) {
+    console.error("Pending intelligence error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Unable to fetch pending threat intelligence."
+    });
+  }
+});
+
+// ==========================================
+// 3. PREPARE SANITIZED THREAT INTELLIGENCE
+// ==========================================
 router.post("/prepare/:reportId", adminMiddleware, async (req, res) => {
   try {
     const { reportId } = req.params;
@@ -108,7 +148,6 @@ router.post("/prepare/:reportId", adminMiddleware, async (req, res) => {
       message: "Sanitized intelligence prepared for approval.",
       intelligence
     });
-
   } catch (error) {
     if (error.code === 11000) {
       return res.status(409).json({
@@ -117,7 +156,7 @@ router.post("/prepare/:reportId", adminMiddleware, async (req, res) => {
       });
     }
 
-    console.error("Prepare intelligence error:", error.message);
+    console.error("Prepare intelligence error:", error);
 
     return res.status(500).json({
       success: false,
@@ -126,7 +165,9 @@ router.post("/prepare/:reportId", adminMiddleware, async (req, res) => {
   }
 });
 
-// APPROVE AND PUBLISH THREAT INTELLIGENCE
+// ==========================================
+// 4. APPROVE AND PUBLISH INTELLIGENCE
+// ==========================================
 router.patch("/:id/approve", adminMiddleware, async (req, res) => {
   try {
     const { id } = req.params;
@@ -154,20 +195,42 @@ router.patch("/:id/approve", adminMiddleware, async (req, res) => {
       });
     }
 
+    // FIND ORIGINAL REPORT BEFORE UPDATING ANYTHING
+    const report = await ThreatReport.findById(
+      intelligence.sourceReport
+    );
+
+    if (!report) {
+      return res.status(404).json({
+        success: false,
+        message: "Original threat report not found."
+      });
+    }
+
+    // UPDATE INTELLIGENCE
     intelligence.verificationStatus = "Approved";
     intelligence.published = true;
     intelligence.approvedBy = req.user.id;
     intelligence.approvedAt = new Date();
 
-    await intelligence.save();
+    // UPDATE ORIGINAL REPORT
+    report.status = "Resolved";
 
-    return res.json({
+    // SAVE BOTH DOCUMENTS
+    await Promise.all([
+      intelligence.save(),
+      report.save()
+    ]);
+
+    return res.status(200).json({
       success: true,
-      message: "Threat intelligence approved and published."
+      message: "Threat intelligence approved and published. Original report marked as Resolved.",
+      intelligence,
+      report
     });
 
   } catch (error) {
-    console.error("Approve intelligence error:", error.message);
+    console.error("Approve intelligence error:", error);
 
     return res.status(500).json({
       success: false,
@@ -176,7 +239,9 @@ router.patch("/:id/approve", adminMiddleware, async (req, res) => {
   }
 });
 
-// REJECT THREAT INTELLIGENCE
+// ==========================================
+// 5. REJECT INTELLIGENCE
+// ==========================================
 router.patch("/:id/reject", adminMiddleware, async (req, res) => {
   try {
     const { id } = req.params;
@@ -211,17 +276,122 @@ router.patch("/:id/reject", adminMiddleware, async (req, res) => {
 
     await intelligence.save();
 
-    return res.json({
+    return res.status(200).json({
       success: true,
-      message: "Threat intelligence rejected."
+      message: "Threat intelligence rejected.",
+      intelligence
     });
 
   } catch (error) {
-    console.error("Reject intelligence error:", error.message);
+    console.error("Reject intelligence error:", error);
 
     return res.status(500).json({
       success: false,
       message: "Unable to reject threat intelligence."
+    });
+  }
+});
+
+// ==========================================
+// 6. ACCEPT ORGANIZATION THREAT REPORT
+// ==========================================
+router.patch("/reports/:id/accept", adminMiddleware, async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    if (!mongoose.isValidObjectId(id)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid report ID."
+      });
+    }
+
+    const report = await ThreatReport.findOne({
+      _id: id,
+      organizationId: { $ne: null }
+    });
+
+    if (!report) {
+      return res.status(404).json({
+        success: false,
+        message: "Organization threat report not found."
+      });
+    }
+
+    if (report.status !== "Pending") {
+      return res.status(400).json({
+        success: false,
+        message: "Only pending reports can be accepted."
+      });
+    }
+
+    report.status = "Under Review";
+    await report.save();
+
+    return res.status(200).json({
+      success: true,
+      message: "Threat report accepted successfully.",
+      report
+    });
+
+  } catch (error) {
+    console.error("Accept report error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Unable to accept threat report."
+    });
+  }
+});
+
+// ==========================================
+// 7. REJECT ORGANIZATION THREAT REPORT
+// ==========================================
+router.patch("/reports/:id/reject", adminMiddleware, async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    if (!mongoose.isValidObjectId(id)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid report ID."
+      });
+    }
+
+    const report = await ThreatReport.findOne({
+      _id: id,
+      organizationId: { $ne: null }
+    });
+
+    if (!report) {
+      return res.status(404).json({
+        success: false,
+        message: "Organization threat report not found."
+      });
+    }
+
+    if (report.status !== "Pending") {
+      return res.status(400).json({
+        success: false,
+        message: "Only pending reports can be rejected."
+      });
+    }
+
+    report.status = "Rejected";
+    await report.save();
+
+    return res.status(200).json({
+      success: true,
+      message: "Threat report rejected successfully.",
+      report
+    });
+
+  } catch (error) {
+    console.error("Reject report error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Unable to reject threat report."
     });
   }
 });

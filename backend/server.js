@@ -13,7 +13,8 @@ const organizationRoutes = require("./routes/organizationRoutes");
 const organizationAdminRoutes = require("./routes/organizationAdminRoutes");
 const intelligenceAdminRoutes = require("./routes/intelligenceAdminRoutes");
 const intelligenceRoutes = require("./routes/intelligenceRoutes");
-
+const simulationRoutes = require("./routes/simulationRoutes");
+const learningRoutes = require("./routes/learningRoutes");
 const app = express();
 
 // Middleware
@@ -27,7 +28,8 @@ app.use("/api/organizations", organizationRoutes);
 app.use("/api/organization-admin", organizationAdminRoutes);
 app.use("/api/intelligence-admin", intelligenceAdminRoutes);
 app.use("/api/intelligence", intelligenceRoutes);
-
+app.use("/api/simulations", simulationRoutes);
+app.use("/api/learning", learningRoutes);
 // Root route
 app.get("/", (req, res) => {
   res.send("Welcome to VSURAKSHA Backend!");

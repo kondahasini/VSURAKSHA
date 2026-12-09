@@ -987,3 +987,252 @@ select:focus-visible {
     font-size: 12px;
   }
 }
+
+/* ================= ENTERPRISE WORKSPACE ================= */
+
+.enterprise-workspace {
+  width: 100%;
+  max-width: 1200px;
+  margin: 30px auto;
+  padding: 20px;
+  color: #f8fafc;
+  box-sizing: border-box;
+}
+
+.enterprise-header {
+  margin-bottom: 30px;
+}
+
+.enterprise-header h2 {
+  font-size: 30px;
+  color: #ffffff;
+}
+
+.enterprise-header p {
+  color: #cbd5e1;
+  line-height: 1.6;
+}
+
+.enterprise-refresh,
+.enterprise-back {
+  background: #2563eb;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  padding: 12px 20px;
+  margin: 12px 8px 12px 0;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.enterprise-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px;
+  margin: 30px 0;
+}
+
+.enterprise-stat-card {
+  text-align: left;
+  padding: 28px;
+  min-height: 190px;
+  border: 1px solid #334155;
+  border-radius: 15px;
+  background: #14263e;
+  color: white;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.enterprise-stat-card:hover {
+  transform: translateY(-4px);
+  border-color: #38bdf8;
+  background: #1c3555;
+}
+
+.enterprise-stat-card:focus-visible,
+.enterprise-navigation button:focus-visible {
+  outline: 3px solid #38bdf8;
+  outline-offset: 3px;
+}
+
+.enterprise-stat-card span {
+  font-size: 32px;
+}
+
+.enterprise-stat-card h3 {
+  font-size: 30px;
+  color: #38bdf8;
+  margin: 15px 0 5px;
+}
+
+.enterprise-stat-card p {
+  font-size: 16px;
+  color: #e2e8f0;
+}
+
+.enterprise-stat-card small {
+  color: #93c5fd;
+}
+
+/* NAVIGATION */
+
+.enterprise-navigation {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 30px 0;
+}
+
+.enterprise-navigation button {
+  background: #17283d;
+  color: white;
+  border: 1px solid #334155;
+  border-radius: 9px;
+  padding: 14px 20px;
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.enterprise-navigation button:hover,
+.enterprise-navigation button.enterprise-active {
+  background: #2563eb;
+  border-color: #2563eb;
+}
+
+/* CONTENT */
+
+.enterprise-content {
+  background: #0f1e32;
+  border: 1px solid #334155;
+  border-radius: 14px;
+  padding: 25px;
+  margin-top: 25px;
+}
+
+.enterprise-content h2 {
+  color: #ffffff;
+  margin-bottom: 18px;
+}
+
+.enterprise-content > p {
+  color: #cbd5e1;
+  line-height: 1.7;
+}
+
+/* QUICK ACTIONS */
+
+.enterprise-quick-actions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 15px;
+  margin: 25px 0 35px;
+}
+
+.enterprise-quick-actions button {
+  background: #1d4ed8;
+  color: white;
+  border: none;
+  border-radius: 9px;
+  padding: 18px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.enterprise-quick-actions button:hover {
+  background: #1e40af;
+}
+
+/* REPORT CARDS */
+
+.enterprise-report-card {
+  background: #ffffff;
+  color: #334155;
+  border-radius: 12px;
+  padding: 22px;
+  margin: 18px 0;
+  overflow-wrap: anywhere;
+}
+
+.enterprise-report-card h3 {
+  color: #12346b;
+  font-size: 20px;
+}
+
+.enterprise-report-card p {
+  color: #334155;
+  line-height: 1.7;
+}
+
+.enterprise-report-card strong {
+  color: #0f172a;
+}
+
+.enterprise-status {
+  font-weight: 700;
+  padding: 4px 9px;
+  border-radius: 5px;
+  background: #e2e8f0;
+  color: #334155;
+}
+
+.status-pending {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.status-under-review {
+  background: #dbeafe;
+  color: #1e40af;
+}
+
+.status-resolved {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.status-rejected {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+/* LOADING AND ERROR */
+
+.enterprise-message {
+  padding: 35px;
+  text-align: center;
+  color: #ffffff;
+}
+
+.enterprise-message button {
+  background: #2563eb;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  padding: 12px 20px;
+  cursor: pointer;
+}
+
+/* MOBILE */
+
+@media (max-width: 768px) {
+  .enterprise-stats-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .enterprise-quick-actions {
+    grid-template-columns: 1fr;
+  }
+
+  .enterprise-navigation {
+    flex-direction: column;
+  }
+
+  .enterprise-navigation button {
+    width: 100%;
+  }
+
+  .enterprise-content {
+    padding: 16px;
+  }
+}

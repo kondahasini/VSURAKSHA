@@ -1,7 +1,7 @@
 
 import { useState } from "react";
 
-function ThreatReport({ token }) {
+function ThreatReport({ token, onReportSubmitted }) {
   const [formData, setFormData] = useState({
     category: "",
     suspiciousContent: "",
@@ -49,16 +49,25 @@ function ThreatReport({ token }) {
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(data.message || "Report submission failed.");
+        throw new Error(
+          data.message || "Report submission failed."
+        );
       }
 
-      setMessage("Your threat report has been saved successfully!");
+      setMessage(
+        "Threat report submitted successfully!"
+      );
 
       setFormData({
         category: "",
         suspiciousContent: "",
         description: ""
       });
+
+      // Refresh the organization dashboard after submission.
+      if (onReportSubmitted) {
+        await onReportSubmitted();
+      }
 
     } catch (error) {
       setMessage(error.message || "Something went wrong.");
@@ -69,7 +78,6 @@ function ThreatReport({ token }) {
 
   return (
     <section className="report-section" id="report">
-
       <h2>Report a Cyber Threat</h2>
 
       <p>
@@ -78,7 +86,6 @@ function ThreatReport({ token }) {
       </p>
 
       <form onSubmit={handleSubmit}>
-
         <label>Threat Category *</label>
 
         <select
@@ -124,9 +131,7 @@ function ThreatReport({ token }) {
         {message && (
           <p className="report-message">{message}</p>
         )}
-
       </form>
-
     </section>
   );
 }
