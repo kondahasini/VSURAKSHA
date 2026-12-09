@@ -22,10 +22,25 @@ const userSchema = new mongoose.Schema(
       required: true
     },
 
+    // Normal user or VSURAKSHA admin
     role: {
       type: String,
       enum: ["user", "admin"],
       default: "user"
+    },
+
+    // Organization to which this employee belongs
+    organizationId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Organization",
+      default: null
+    },
+
+    // Employee's permission inside the organization
+    organizationRole: {
+      type: String,
+      enum: ["owner", "organizationAdmin", "member"],
+      default: "member"
     }
   },
   {

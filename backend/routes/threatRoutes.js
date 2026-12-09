@@ -11,7 +11,7 @@ router.post("/", authMiddleware, async (req, res) => {
     const { category, suspiciousContent, description } = req.body;
 
     if (
-      !category ||
+      !category?.trim() ||
       !suspiciousContent?.trim() ||
       !description?.trim()
     ) {
@@ -23,6 +23,11 @@ router.post("/", authMiddleware, async (req, res) => {
 
     const report = await ThreatReport.create({
       user: req.user.id,
+
+      // Organization ID comes from the authenticated user's token,
+      // never from the frontend request.
+      organizationId: req.user.organizationId || null,
+
       category: category.trim(),
       suspiciousContent: suspiciousContent.trim(),
       description: description.trim()
@@ -44,12 +49,26 @@ router.post("/", authMiddleware, async (req, res) => {
   }
 });
 
-// GET REPORTS SUBMITTED BY THE LOGGED-IN USER
+// GET REPORTS FOR THE LOGGED-IN USER OR THEIR ORGANIZATION
 router.get("/my-reports", authMiddleware, async (req, res) => {
   try {
-    const reports = await ThreatReport.find({
-      user: req.user.id
-    }).sort({ createdAt: -1 });
+    let filter;
+
+    if (req.user.organizationId) {
+      // Organization members can see reports from their own organization.
+      filter = {
+        organizationId: req.user.organizationId
+      };
+    } else {
+      // Normal users can see only their own reports.
+      filter = {
+        user: req.user.id,
+        organizationId: null
+      };
+    }
+
+    const reports = await ThreatReport.find(filter)
+      .sort({ createdAt: -1 });
 
     res.json({
       success: true,

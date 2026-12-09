@@ -3,10 +3,19 @@ const mongoose = require("mongoose");
 
 const threatReportSchema = new mongoose.Schema(
   {
+    // Person who submitted the report
     user: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
       required: true
+    },
+
+    // Organization associated with the report.
+    // Normal users will have organizationId = null.
+    organizationId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Organization",
+      default: null
     },
 
     category: {

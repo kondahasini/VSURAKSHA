@@ -1,8 +1,11 @@
 
 import { useEffect, useState } from "react";
 import "./App.css";
-import ThreatReport from "./ThreatReport";
 
+import ThreatReport from "./ThreatReport";
+import EnterpriseWorkspace from "./EnterpriseWorkspace";
+import OrganizationRegistration from "./OrganizationRegistration";
+import "./OrganizationRegistration.css";
 const API_URL = "http://localhost:5000/api";
 
 const features = [
@@ -59,6 +62,9 @@ function App() {
   const [page, setPage] = useState("home");
   const [activeTab, setActiveTab] = useState("report");
 
+  const [organizationDashboard, setOrganizationDashboard] = useState(null);
+  const [organizationLoading, setOrganizationLoading] = useState(false);
+
   const [showAuth, setShowAuth] = useState(false);
   const [authMode, setAuthMode] = useState("login");
   const [authMessage, setAuthMessage] = useState("");
@@ -74,9 +80,10 @@ function App() {
   const [reportsLoading, setReportsLoading] = useState(false);
   const [reportsMessage, setReportsMessage] = useState("");
 
-  // REAL LOGIN AND REGISTRATION
+  // NORMAL USER LOGIN AND REGISTRATION
   async function handleAuth(event) {
     event.preventDefault();
+
     setAuthLoading(true);
     setAuthMessage("");
 
@@ -98,9 +105,9 @@ function App() {
         throw new Error(data.message || "Authentication failed.");
       }
 
-      // Registration is followed by login to obtain a JWT token.
       let loginData = data;
 
+      // Login after successful normal user registration.
       if (authMode === "register") {
         const loginResponse = await fetch(API_URL + "/auth/login", {
           method: "POST",
@@ -130,6 +137,11 @@ function App() {
 
       setToken(loginData.token);
       setUser(loginData.user);
+
+      setOrganizationDashboard(null);
+      setReports([]);
+      setReportsMessage("");
+
       setPage("dashboard");
       setActiveTab("report");
       setShowAuth(false);
@@ -147,14 +159,14 @@ function App() {
     }
   }
 
-  // OPEN LOGIN OR REGISTRATION
+  // OPEN LOGIN OR REGISTRATION MODAL
   function openAuth(mode = "login") {
     setAuthMode(mode);
     setAuthMessage("");
     setShowAuth(true);
   }
 
-  // REPORT AND COMMUNITY BUTTONS
+  // PROTECTED USER ACTIONS
   function handleProtectedAction(tab = "report") {
     if (token && user) {
       setPage("dashboard");
@@ -164,11 +176,53 @@ function App() {
     }
   }
 
-  // FETCH LOGGED-IN USER'S REPORTS
+  // HANDLE HOMEPAGE FEATURE BUTTONS
+  function handleFeatureClick(featureTitle) {
+    if (featureTitle === "Enterprise Workspace") {
+      setPage("organization-register");
+      return;
+    }
+
+    if (featureTitle === "Threat Reporting") {
+      handleProtectedAction("report");
+      return;
+    }
+
+    if (featureTitle === "AI Analysis") {
+      handleProtectedAction("ai");
+      return;
+    }
+
+    if (featureTitle === "Human Verification") {
+      handleProtectedAction("verification");
+      return;
+    }
+
+    if (featureTitle === "Cyber Awareness") {
+      handleProtectedAction("awareness");
+      return;
+    }
+
+    if (featureTitle === "Security Simulations") {
+      handleProtectedAction("simulations");
+      return;
+    }
+
+    if (featureTitle === "Security Assessments") {
+      handleProtectedAction("assessments");
+      return;
+    }
+
+    handleProtectedAction("community");
+  }
+
+  // FETCH NORMAL USER REPORTS
   useEffect(() => {
     if (page !== "dashboard" || activeTab !== "reports" || !token) {
       return;
     }
+
+    let cancelled = false;
 
     async function fetchReports() {
       setReportsLoading(true);
@@ -190,17 +244,76 @@ function App() {
           throw new Error(data.message || "Could not load reports.");
         }
 
-        setReports(data.reports || []);
+        if (!cancelled) {
+          setReports(data.reports || []);
+        }
 
       } catch (error) {
-        setReportsMessage(error.message);
+        if (!cancelled) {
+          setReportsMessage(error.message);
+        }
       } finally {
-        setReportsLoading(false);
+        if (!cancelled) {
+          setReportsLoading(false);
+        }
       }
     }
 
     fetchReports();
+
+    return () => {
+      cancelled = true;
+    };
   }, [page, activeTab, token]);
+
+  // CHECK WHETHER THE USER BELONGS TO AN APPROVED ORGANIZATION
+  useEffect(() => {
+    if (page !== "dashboard" || !token) {
+      setOrganizationDashboard(null);
+      setOrganizationLoading(false);
+      return;
+    }
+
+    let cancelled = false;
+
+    async function checkOrganization() {
+      setOrganizationLoading(true);
+
+      try {
+        const response = await fetch(
+          API_URL + "/organizations/dashboard",
+          {
+            headers: {
+              Authorization: `Bearer ${token}`
+            }
+          }
+        );
+
+        const data = await response.json();
+
+        if (!cancelled) {
+          setOrganizationDashboard(
+            response.ok ? data : null
+          );
+        }
+
+      } catch {
+        if (!cancelled) {
+          setOrganizationDashboard(null);
+        }
+      } finally {
+        if (!cancelled) {
+          setOrganizationLoading(false);
+        }
+      }
+    }
+
+    checkOrganization();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [page, token]);
 
   // LOGOUT
   function handleLogout() {
@@ -209,11 +322,18 @@ function App() {
 
     setToken("");
     setUser(null);
+
     setReports([]);
+    setReportsMessage("");
+
+    setOrganizationDashboard(null);
+    setOrganizationLoading(false);
+
     setPage("home");
     setActiveTab("report");
   }
 
+  // CLOSE AUTHENTICATION MODAL
   function closeAuth() {
     setShowAuth(false);
     setAuthMessage("");
@@ -243,9 +363,17 @@ function App() {
               >
                 {token ? "Dashboard" : "Login"}
               </button>
+
+              <button
+                className="login-btn"
+                onClick={() => setPage("organization-register")}
+              >
+                Register Organization
+              </button>
             </div>
           </nav>
 
+          {/* HERO */}
           <section className="hero" id="home">
             <div className="hero-content">
               <div className="hero-badge">
@@ -290,10 +418,12 @@ function App() {
                 <span>🛡️</span>
                 <div className="shield-glow"></div>
               </div>
+
               <p>YOUR DIGITAL SAFETY MATTERS</p>
             </div>
           </section>
 
+          {/* MISSION */}
           <section className="intro-section">
             <p className="section-label">OUR MISSION</p>
             <h2>Building a Safer Digital World</h2>
@@ -303,6 +433,7 @@ function App() {
             </p>
           </section>
 
+          {/* FEATURES */}
           <section className="features" id="features">
             <div className="section-heading">
               <p className="section-label">OUR ECOSYSTEM</p>
@@ -316,11 +447,14 @@ function App() {
               {features.map((feature) => (
                 <article className="feature-card" key={feature.title}>
                   <div className="feature-icon">{feature.icon}</div>
+
                   <h3>{feature.title}</h3>
+
                   <p>{feature.description}</p>
+
                   <button
                     className="feature-link"
-                    onClick={() => handleProtectedAction("community")}
+                    onClick={() => handleFeatureClick(feature.title)}
                   >
                     Explore Module →
                   </button>
@@ -329,6 +463,7 @@ function App() {
             </div>
           </section>
 
+          {/* ABOUT */}
           <section className="about-section" id="about">
             <p className="section-label">ABOUT VSURAKSHA</p>
             <h2>Security Through Collaboration</h2>
@@ -348,6 +483,7 @@ function App() {
             </button>
           </section>
 
+          {/* COMMUNITY */}
           <section className="community-section" id="community">
             <p className="section-label">OUR COMMUNITY</p>
             <h2>Stronger Together. Safer Together.</h2>
@@ -382,6 +518,7 @@ function App() {
             </button>
           </section>
 
+          {/* FOOTER */}
           <footer className="footer">
             <a href="#home" className="brand">
               🛡️ VSURAKSHA
@@ -392,9 +529,11 @@ function App() {
             <div className="footer-links">
               <a href="#home">Home</a>
               <a href="#features">Features</a>
+
               <button onClick={() => handleProtectedAction("report")}>
                 Report Threat
               </button>
+
               <a href="#about">About</a>
             </div>
 
@@ -405,16 +544,31 @@ function App() {
         </>
       )}
 
+      {/* ORGANIZATION REGISTRATION PAGE */}
+      {page === "organization-register" && (
+        <OrganizationRegistration
+          onBack={() => setPage("home")}
+        />
+      )}
+
       {/* USER DASHBOARD */}
       {page === "dashboard" && user && token && (
         <section className="dashboard-page">
           <nav className="navbar">
-            <a href="#dashboard" className="brand">
+            <a
+              href="#dashboard"
+              className="brand"
+              onClick={(event) => {
+                event.preventDefault();
+                setPage("home");
+              }}
+            >
               🛡️ VSURAKSHA
             </a>
 
             <div className="nav-links">
               <span>Welcome, {user.name}</span>
+
               <button className="login-btn" onClick={handleLogout}>
                 Logout
               </button>
@@ -424,10 +578,13 @@ function App() {
           <div className="dashboard-content">
             <div className="dashboard-heading">
               <p className="section-label">USER WORKSPACE</p>
+
               <h1>Welcome, {user.name}!</h1>
+
               <p>Manage your cybersecurity activities here.</p>
             </div>
 
+            {/* DASHBOARD CARDS */}
             <div className="dashboard-grid">
               <button
                 className="dashboard-card"
@@ -455,8 +612,26 @@ function App() {
                 <h3>Community</h3>
                 <p>Learn, share knowledge and protect others.</p>
               </button>
+
+              {organizationDashboard && (
+                <button
+                  className="dashboard-card"
+                  onClick={() => setActiveTab("enterprise")}
+                >
+                  <span>🏢</span>
+                  <h3>Enterprise Workspace</h3>
+                  <p>
+                    Manage your organization's private threat reports.
+                  </p>
+                </button>
+              )}
             </div>
 
+            {organizationLoading && (
+              <p>Checking organization access...</p>
+            )}
+
+            {/* DASHBOARD TABS */}
             <div className="dashboard-tabs">
               <button
                 className={activeTab === "report" ? "active-tab" : ""}
@@ -478,12 +653,23 @@ function App() {
               >
                 Community
               </button>
+
+              {organizationDashboard && (
+                <button
+                  className={activeTab === "enterprise" ? "active-tab" : ""}
+                  onClick={() => setActiveTab("enterprise")}
+                >
+                  Enterprise Workspace
+                </button>
+              )}
             </div>
 
+            {/* REPORT A THREAT */}
             {activeTab === "report" && (
               <ThreatReport token={token} />
             )}
 
+            {/* MY REPORTS */}
             {activeTab === "reports" && (
               <section className="report-section">
                 <h2>My Threat Reports</h2>
@@ -503,14 +689,18 @@ function App() {
                 {reports.map((report) => (
                   <article className="community-card" key={report._id}>
                     <h3>{report.category}</h3>
+
                     <p>{report.description}</p>
+
                     <p>
                       <strong>Suspicious content:</strong>{" "}
                       {report.suspiciousContent}
                     </p>
+
                     <p>
                       <strong>Status:</strong> {report.status}
                     </p>
+
                     <small>
                       Submitted:{" "}
                       {new Date(report.createdAt).toLocaleString()}
@@ -520,9 +710,11 @@ function App() {
               </section>
             )}
 
+            {/* COMMUNITY */}
             {activeTab === "community" && (
               <section className="community-section">
                 <h2>Welcome to the VSURAKSHA Community!</h2>
+
                 <p>
                   Learn cybersecurity, share awareness and help
                   protect people from online threats.
@@ -551,6 +743,28 @@ function App() {
               </section>
             )}
 
+            {/* ENTERPRISE WORKSPACE */}
+            {activeTab === "enterprise" && organizationDashboard && (
+              <EnterpriseWorkspace token={token} />
+            )}
+
+            {/* PLACEHOLDER FOR MODULES NOT YET IMPLEMENTED */}
+            {[
+              "ai",
+              "verification",
+              "awareness",
+              "simulations",
+              "assessments"
+            ].includes(activeTab) && (
+              <section className="community-section">
+                <h2>Module Coming Soon</h2>
+                <p>
+                  This VSURAKSHA module is not yet available.
+                  More functionality will be added soon.
+                </p>
+              </section>
+            )}
+
             <button
               className="secondary-btn"
               onClick={() => setPage("home")}
@@ -561,7 +775,7 @@ function App() {
         </section>
       )}
 
-      {/* LOGIN AND REGISTRATION MODAL */}
+      {/* LOGIN AND NORMAL REGISTRATION MODAL */}
       {showAuth && (
         <div
           className="modal-overlay"
@@ -597,6 +811,7 @@ function App() {
               {authMode === "register" && (
                 <>
                   <label>Full Name</label>
+
                   <input
                     type="text"
                     placeholder="Enter your full name"
@@ -613,6 +828,7 @@ function App() {
               )}
 
               <label>Email Address</label>
+
               <input
                 type="email"
                 placeholder="Enter your email"
@@ -627,6 +843,7 @@ function App() {
               />
 
               <label>Password</label>
+
               <input
                 type="password"
                 placeholder="Enter your password"
